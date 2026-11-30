@@ -427,6 +427,44 @@ test("앱별 서비스 계정·웹훅·D1을 쓰고, 한 앱이 실패해도 다
   assert.equal(posted.length, 3);
 });
 
+test("credentialsKey가 있으면 다른 앱의 서비스 계정을 쓰고 D1·웹훅은 자기 것을 쓴다", async () => {
+  const counter = { queries: 0 };
+  const db = await d1(counter);
+  const tokenRequests: string[] = [];
+  const posted: string[] = [];
+  const fetcher = (async (input: URL | RequestInfo, init?: RequestInit) => {
+    const url = new URL(String(input));
+    if (url.hostname === "oauth2.googleapis.com") {
+      const assertion = new URLSearchParams(String(init?.body)).get("assertion")!;
+      const email = JSON.parse(Buffer.from(assertion.split(".")[1], "base64url").toString()).iss as string;
+      tokenRequests.push(email);
+      return Response.json({ access_token: `token-${email.split("@")[0]}` });
+    }
+    if (url.hostname === "discord.com") {
+      posted.push(url.pathname);
+      return new Response("{}", { status: 200 });
+    }
+    assert.equal((init?.headers as Record<string, string>).authorization, "Bearer token-bandalart");
+    return Response.json({ releases: [] });
+  }) as typeof fetch;
+  const env: PlayReleaseWorkerEnv = {
+    PLAY_APPS: JSON.stringify([
+      { key: "REMOTESCREEN", packageName: "com.sharing.screen.android", tracks: ["production"], credentialsKey: "BANDALART" },
+    ]),
+    REMOTESCREEN_DB: db,
+    REMOTESCREEN_DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/3/remotescreen",
+    BANDALART_GOOGLE_SERVICE_ACCOUNT_JSON: serviceAccount("bandalart"),
+  };
+  assert.deepEqual(await pollPlayReleaseWorker(env, fetcher), { checked: 0, notifications: 0, skipped: 0 });
+  assert.equal(tokenRequests.length, 1);
+  assert.match(tokenRequests[0], /^bandalart/);
+
+  delete env.BANDALART_GOOGLE_SERVICE_ACCOUNT_JSON;
+  await rejectsWith(pollPlayReleaseWorker(env, fetcher), /BANDALART_GOOGLE_SERVICE_ACCOUNT_JSON/);
+  assert.throws(() => parsePlayApps(JSON.stringify([{ key: "A", packageName: "a", tracks: ["internal"], credentialsKey: "b" }])),
+    /credentialsKey/);
+});
+
 test("두 앱을 한 실행에서 처리해도 D1 쿼리는 무료 플랜 한도(50개)보다 훨씬 적다", async () => {
   const f = await fixture();
   f.tracks.internal = [{ name: "1.4.0", versionCodes: [10400], state: PUBLISHED }];

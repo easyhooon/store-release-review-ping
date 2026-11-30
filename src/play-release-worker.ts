@@ -27,6 +27,8 @@ export interface PlayReleaseWorkerEnv {
    * JSON 배열. 앱마다 key를 정하면 `${key}_DB`(D1 바인딩), `${key}_GOOGLE_SERVICE_ACCOUNT_JSON`(서비스 계정
    * JSON 키 파일 내용), `${key}_DISCORD_WEBHOOK_URL`(비밀값)을 읽는다.
    * 예: [{"key":"YEOBEE","packageName":"com.yeobee","tracks":["internal","production"]}]
+   * 같은 Play 개발자 계정의 앱은 credentialsKey로 다른 앱의 서비스 계정 비밀값(`${credentialsKey}_GOOGLE_SERVICE_ACCOUNT_JSON`)을
+   * 함께 쓴다. 예: {"key":"REMOTESCREEN",...,"credentialsKey":"BANDALART"}
    */
   PLAY_APPS: string;
   [binding: string]: unknown;
@@ -36,6 +38,8 @@ export interface PlayAppConfig {
   key: string;
   packageName: string;
   tracks: string[];
+  /** 서비스 계정 JSON을 읽을 접두어. 없으면 key를 쓴다. */
+  credentialsKey?: string;
 }
 
 interface PlayApp {
@@ -83,7 +87,13 @@ export function parsePlayApps(raw: string): PlayAppConfig[] {
         !tracks.every((track) => typeof track === "string" && /^[A-Za-z0-9:_-]+$/.test(track))) {
       throw new Error(`PLAY_APPS[${index}].tracks에는 트랙 이름이 하나 이상 필요합니다.`);
     }
-    return { key: app.key, packageName: app.packageName, tracks: [...new Set(tracks as string[])] };
+    if (app.credentialsKey !== undefined &&
+        (typeof app.credentialsKey !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(app.credentialsKey))) {
+      throw new Error(`PLAY_APPS[${index}].credentialsKey는 대문자 환경 변수 접두어여야 합니다.`);
+    }
+    const config: PlayAppConfig = { key: app.key, packageName: app.packageName, tracks: [...new Set(tracks as string[])] };
+    if (app.credentialsKey !== undefined) config.credentialsKey = app.credentialsKey;
+    return config;
   });
   if (new Set(parsed.map((app) => app.key)).size !== parsed.length ||
       new Set(parsed.map((app) => app.packageName)).size !== parsed.length) {
@@ -119,11 +129,12 @@ export async function pollPlayReleaseWorker(
 
 function resolveApp(env: PlayReleaseWorkerEnv, config: PlayAppConfig): PlayApp {
   const db = env[`${config.key}_DB`] as Database | undefined;
-  const serviceAccountJson = env[`${config.key}_GOOGLE_SERVICE_ACCOUNT_JSON`];
+  const credentialsKey = config.credentialsKey ?? config.key;
+  const serviceAccountJson = env[`${credentialsKey}_GOOGLE_SERVICE_ACCOUNT_JSON`];
   const discordWebhookUrl = env[`${config.key}_DISCORD_WEBHOOK_URL`];
   if (!db || typeof db.prepare !== "function" || typeof serviceAccountJson !== "string" || !serviceAccountJson ||
       typeof discordWebhookUrl !== "string" || !discordWebhookUrl) {
-    throw new Error(`${config.key}_DB, ${config.key}_GOOGLE_SERVICE_ACCOUNT_JSON, ${config.key}_DISCORD_WEBHOOK_URL 중 빠진 설정이 있습니다.`);
+    throw new Error(`${config.key}_DB, ${credentialsKey}_GOOGLE_SERVICE_ACCOUNT_JSON, ${config.key}_DISCORD_WEBHOOK_URL 중 빠진 설정이 있습니다.`);
   }
   // sending = 1을 기록한 뒤에 URL 오류가 나면 "게시됐을 수 있음"으로 남아 알림이 영구히 빠진다. lease·D1 쓰기 전에 검사한다.
   if (!validDiscordWebhook(discordWebhookUrl)) {

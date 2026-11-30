@@ -1,7 +1,9 @@
-// 여비·반다라트 Google Play 심사 상태 알림. 무료 플랜은 계정당 Cron Trigger가 5개라 Worker 하나·Cron 하나로 두 앱을 조회한다.
+// 여비·반다라트·RemoteScreen Google Play 심사 상태 알림. 무료 플랜은 계정당 Cron Trigger가 5개라 Worker 하나·Cron 하나로 두 앱을 조회한다.
 // 15분마다 internal·production 트랙의 releaseLifecycleState를 조회한다(할당량: docs/QUOTAS.md).
 // 앱별 비밀값: YEOBEE_GOOGLE_SERVICE_ACCOUNT_JSON, YEOBEE_DISCORD_WEBHOOK_URL,
-//              BANDALART_GOOGLE_SERVICE_ACCOUNT_JSON, BANDALART_DISCORD_WEBHOOK_URL
+//              BANDALART_GOOGLE_SERVICE_ACCOUNT_JSON, BANDALART_DISCORD_WEBHOOK_URL,
+//              REMOTESCREEN_DISCORD_WEBHOOK_URL
+// RemoteScreen은 반다라트와 같은 Play 개발자 계정이라 반다라트 서비스 계정(credentialsKey)과 반다라트 D1을 함께 쓴다.
 // D1 테이블: migrations/0003_play_releases.sql. 반다라트 D1은 0001을 마이그레이션 기록 없이 만들어서
 // `d1 migrations apply`를 쓰지 않고 `d1 execute --file`로 0003만 적용한다(docs/PLAY_WORKER_OPERATIONS.md).
 {
@@ -11,7 +13,7 @@
   "workers_dev": false,
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
-    "PLAY_APPS": "[{\"key\":\"YEOBEE\",\"packageName\":\"com.yeobee\",\"tracks\":[\"internal\",\"production\"]},{\"key\":\"BANDALART\",\"packageName\":\"com.nexters.bandalart\",\"tracks\":[\"internal\",\"production\"]}]"
+    "PLAY_APPS": "[{\"key\":\"YEOBEE\",\"packageName\":\"com.yeobee\",\"tracks\":[\"internal\",\"production\"]},{\"key\":\"BANDALART\",\"packageName\":\"com.nexters.bandalart\",\"tracks\":[\"internal\",\"production\"]},{\"key\":\"REMOTESCREEN\",\"packageName\":\"com.sharing.screen.android\",\"tracks\":[\"production\"],\"credentialsKey\":\"BANDALART\"}]"
   },
   "d1_databases": [
     {
@@ -22,6 +24,11 @@
     },
     {
       "binding": "BANDALART_DB",
+      "database_name": "bandalart-ios-webhook-events",
+      "database_id": "4415c672-cf8c-4aff-9792-4952a45624c8"
+    },
+    {
+      "binding": "REMOTESCREEN_DB",
       "database_name": "bandalart-ios-webhook-events",
       "database_id": "4415c672-cf8c-4aff-9792-4952a45624c8"
     }
