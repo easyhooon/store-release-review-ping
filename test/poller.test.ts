@@ -114,7 +114,7 @@ test("기준점 이후 internal에 새 버전이 게시되면 한 번 알린다"
   }
 });
 
-test("production의 새 게시 버전은 internal 배포 알림을 만들지 않는다", async () => {
+test("production에 새 버전이 처음부터 PUBLISHED로 나타나면 internal 배포가 아닌 게시 알림을 만든다", async () => {
   const directory = await mkdtemp(join(tmpdir(), "play-review-ping-"));
   const config: Config = {
     pollIntervalSeconds: 900,
@@ -145,9 +145,11 @@ test("production의 새 게시 버전은 internal 배포 알림을 만들지 않
     versionCode = 101;
     assert.equal(
       (await pollOnce(config, client, resolveNotifiers)).notifications,
-      0,
+      1,
     );
-    assert.equal(events.length, 0);
+    assert.equal(events.length, 1);
+    assert.equal(events[0]?.kind, "published");
+    assert.equal(events[0]?.release.versionCode, 101);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

@@ -69,12 +69,12 @@ async function processObservation(
 ): Promise<number> {
   const previous = store.get(observation)?.state ?? null;
   const decision = observeLifecycle(previous, observation.state);
-  const notification = isNewInternalDeployment(
+  const notification = isFirstSeenPublished(
     observation,
     previous,
     trackHasBaseline,
   )
-    ? "internal-deployed"
+    ? observation.track === "internal" ? "internal-deployed" : "published"
     : decision.notification;
 
   if (notification) {
@@ -92,14 +92,14 @@ async function processObservation(
   return notification ? 1 : 0;
 }
 
-function isNewInternalDeployment(
+// 심사 중 상태를 못 보고 처음부터 PUBLISHED로 나타난 production 릴리스도 게시 알림 대상이다.
+function isFirstSeenPublished(
   observation: ReleaseObservation,
   previous: LifecycleState | null,
   trackHasBaseline: boolean,
 ): boolean {
   return previous === null &&
     trackHasBaseline &&
-    observation.track === "internal" &&
     observation.state === "RELEASE_LIFECYCLE_STATE_PUBLISHED";
 }
 

@@ -147,6 +147,19 @@ test("기준점이 없는 트랙의 첫 게시는 알리지 않는다 (로컬 po
   assert.equal(f.sent.length, 0);
 });
 
+test("기준점이 있는 production 트랙에 새 버전이 처음부터 PUBLISHED로 나타나면 게시 알림을 보낸다", async () => {
+  const f = await fixture();
+  f.tracks.production = [{ name: "1.4.0", versionCodes: [10400], state: PUBLISHED }];
+  await pollPlayReleaseWorker(f.env, f.fetcher);
+  f.tracks.production = [{ name: "1.5.0", versionCodes: [10500], state: PUBLISHED }];
+  f.calls.length = 0;
+  assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 1);
+  assert.match(f.sent[0], /Google Play 게시 완료/);
+  assert.match(f.sent[0], /버전 1\.5\.0 \(10500\)/);
+  assert.ok(!f.calls.some((call) => call.includes("/edits")));
+  assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 0);
+});
+
 test("출시노트 조회가 실패해도 노트 없이 알린다", async () => {
   const f = await fixture({ notesStatus: 500 });
   f.tracks.internal = [{ name: "1.4.0", versionCodes: [10400], state: PUBLISHED }];

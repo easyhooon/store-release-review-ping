@@ -303,9 +303,9 @@ async function cachedAccessToken(
 function notificationFor(
   observation: ReleaseObservation, previous: LifecycleState | null, trackHasBaseline: boolean,
 ): NotificationKind | null {
-  if (previous === null && trackHasBaseline && observation.track === "internal" &&
-      observation.state === "RELEASE_LIFECYCLE_STATE_PUBLISHED") {
-    return "internal-deployed";
+  // 심사 중 상태를 못 보고 처음부터 PUBLISHED로 나타난 production 릴리스도 게시 알림을 보낸다.
+  if (previous === null && trackHasBaseline && observation.state === "RELEASE_LIFECYCLE_STATE_PUBLISHED") {
+    return observation.track === "internal" ? "internal-deployed" : "published";
   }
   return observeLifecycle(previous, observation.state).notification;
 }

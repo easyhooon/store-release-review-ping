@@ -40,6 +40,8 @@ observeLifecycle(previous, current)
 
 기준점이 생긴 뒤 `internal` 트랙에서 처음 보는 `versionCode`가 `PUBLISHED` 상태로 나타나면 내부 테스트 배포 알림을 한 번 보낸다. 알림에는 API가 제공하는 릴리스 이름과 버전코드를 포함하며 출시 노트는 포함하지 않는다.
 
+다른 트랙(production)에서 처음 보는 `versionCode`가 `PUBLISHED`로 나타나면 폴링 사이에 심사가 끝난 것으로 보고 게시 알림을 한 번 보낸다.
+
 ## 승인 상태를 건너뛰는 경우
 
 Managed publishing을 사용하지 않으면 폴링 사이에 `APPROVED_NOT_PUBLISHED`가 보이지 않고 `IN_REVIEW`에서 `PUBLISHED`로 바로 바뀔 수 있다. 이 전이도 정상 완료로 간주해 게시 알림을 만든다.

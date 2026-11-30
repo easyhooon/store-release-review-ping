@@ -34,6 +34,7 @@ Cloudflare 무료 플랜은 계정당 Cron Trigger가 5개입니다. TestFlight,
 - 트랙에 저장된 행이 하나도 없으면 그 트랙의 첫 조회는 기준점만 저장하고 보내지 않습니다.
 - 저장된 상태에서 `NOT_SENT_FOR_REVIEW`, `APPROVED_NOT_PUBLISHED`, `NOT_APPROVED`, `PUBLISHED`로 바뀌면 알립니다.
 - 기준점이 있는 `internal` 트랙에 처음 보는 versionCode가 `PUBLISHED`로 나타나면 Internal Testing 배포 알림을 보냅니다. 이때만 edits API로 edit을 만들어 출시노트(`ko-KR` 우선)를 읽고, 커밋하지 않고 지웁니다. 출시노트 조회가 실패해도 알림은 보냅니다.
+- 기준점이 있는 다른 트랙(production)에 처음 보는 versionCode가 `PUBLISHED`로 나타나면 게시 알림을 보냅니다. 15분 간격 사이에 심사가 끝나 `IN_REVIEW`를 못 본 경우입니다.
 
 같은 알림을 두 번 보내지 않도록 다음 규칙을 둡니다:
 
