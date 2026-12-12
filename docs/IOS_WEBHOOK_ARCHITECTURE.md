@@ -8,6 +8,7 @@
 | Cloudflare Workers Free | 계정에서 활성 확인. 결제 수단 없음 |
 | Cloudflare Worker, D1 | 2026-10-14 배포. 2026-11-25 기준 반다라트 36건, 여비 5건 모두 `delivered` |
 | Apple 웹훅 등록과 비밀값 | 등록 완료. Worker 비밀값 설정됨 |
+| TeamEntry 앱 5개 | 2026-12-12 Worker·D1 배포. 비밀값 입력과 Apple 웹훅 등록 전이라 아직 알림 없음 |
 | Discord 실제 전달 | D1 `delivered` 기록으로 확인 |
 
 ```mermaid
@@ -42,12 +43,17 @@ flowchart LR
 
 ## 앱별 Worker 구성
 
-같은 `src/ios-webhook-worker.ts`를 앱마다 별도 Worker로 배포한다. Worker 이름, D1, 비밀값, Discord 채널은 앱끼리 공유하지 않는다.
+같은 `src/ios-webhook-worker.ts`를 앱마다 별도 Worker로 배포한다. Worker 이름과 비밀값은 앱끼리 공유하지 않는다. 무료 플랜의 D1 개수를 아끼려고 TeamEntry 앱 5개는 D1 `teamentry-ios-webhook-events` 하나를 함께 쓴다. `webhook_events.id`가 Apple 이벤트 ID라 앱끼리 겹치지 않는다. Discord 채널은 Worker마다 `DISCORD_WEBHOOK_URL`로 정하므로 앱별로 나누거나 한 채널로 모을 수 있다.
 
 | 앱 | 설정 예시 | App Store 앱 ID | 키 종류 |
 | --- | --- | --- | --- |
 | 반다라트 | `wrangler.bandalart.jsonc` (운영 설정) | `6743101965` | 팀 키 |
 | 여비 | `wrangler.yeobee.jsonc` (운영 설정) | `6475346701` | 개인 키 |
+| Kiku (TeamEntry) | `wrangler.teamentry-kiku.jsonc` | `6839604924` | TeamEntry 팀 키 `X699QY3BTJ` |
+| RemoteScreen (TeamEntry) | `wrangler.teamentry-remotescreen.jsonc` | `6834323738` | TeamEntry 팀 키 `X699QY3BTJ` |
+| ILoveMyTaste (TeamEntry) | `wrangler.teamentry-musicstatics.jsonc` | `6842926287` | TeamEntry 팀 키 `X699QY3BTJ` |
+| LetterBox (TeamEntry) | `wrangler.teamentry-letterbox.jsonc` | `6844381160` | TeamEntry 팀 키 `X699QY3BTJ` |
+| Yeppi (TeamEntry) | `wrangler.teamentry-yeppi.jsonc` | `6444832811` | TeamEntry 팀 키 `X699QY3BTJ` |
 
 - `vars`: `APP_STORE_ID`(숫자만), `APP_NAME`, `APP_STORE_CONNECT_KEY_TYPE`(`team` 기본값 또는 `individual`). 값이 없거나 올바르지 않으면 Worker는 외부 요청 없이 503을 반환한다.
 - 비밀값: `APPLE_WEBHOOK_SECRET`, `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_PRIVATE_KEY`, `DISCORD_WEBHOOK_URL`. 팀 키일 때만 `APP_STORE_CONNECT_ISSUER_ID`가 필요하다.

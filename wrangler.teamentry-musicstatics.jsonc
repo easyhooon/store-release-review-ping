@@ -1,0 +1,19 @@
+// TeamEntry ILoveMyTaste iOS App Store 심사 상태 웹훅 수신기. TeamEntry 앱 5개는 D1 하나(teamentry-ios-webhook-events)를 함께 쓴다.
+// 비밀값: APPLE_WEBHOOK_SECRET, APP_STORE_CONNECT_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_PRIVATE_KEY, DISCORD_WEBHOOK_URL
+{
+  "name": "teamentry-musicstatics-ios-store-webhook",
+  "main": "src/ios-webhook-worker.ts",
+  "compatibility_date": "2026-10-13",
+  "vars": {
+    "APP_STORE_ID": "6842926287",
+    "APP_NAME": "ILoveMyTaste",
+    "APP_STORE_CONNECT_KEY_TYPE": "team"
+  },
+  "d1_databases": [
+    {
+      "binding": "EVENTS",
+      "database_name": "teamentry-ios-webhook-events",
+      "database_id": "34ef0a40-4e43-41e0-87c5-6f1d164306f8"
+    }
+  ]
+}
