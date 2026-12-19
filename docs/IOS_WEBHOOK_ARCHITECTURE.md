@@ -8,7 +8,7 @@
 | Cloudflare Workers Free | 계정에서 활성 확인. 결제 수단 없음 |
 | Cloudflare Worker, D1 | 2026-10-14 배포. 2026-11-25 기준 반다라트 36건, 여비 5건 모두 `delivered` |
 | Apple 웹훅 등록과 비밀값 | 등록 완료. Worker 비밀값 설정됨 |
-| TeamEntry 앱 5개 | 2026-12-12 Worker·D1 배포. 비밀값 입력과 Apple 웹훅 등록 전이라 아직 알림 없음 |
+| TeamEntry 앱 5개 | 2026-12-12 Worker·D1 배포. 2026-12-20 TeamEntry 팀 ASC에 Apple 웹훅 등록, 비밀값 입력, 테스트 Ping 5개 모두 성공. 실제 심사 알림 전달은 아직 미확인 |
 | Discord 실제 전달 | D1 `delivered` 기록으로 확인 |
 
 ```mermaid
