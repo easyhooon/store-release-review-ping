@@ -34,7 +34,7 @@ test("Android Internal Testing 알림 형식으로 버전·빌드 번호·ko 업
     { locale: "en-US", whatsNew: "Fix" },
     { locale: "ko", whatsNew: "결제한 사람 이름 표시 수정\n" },
   ]), [
-    "[App Store Release Review Ping] 🧪 TestFlight 새 빌드 배포",
+    "🧪 TestFlight 새 빌드 배포",
     "여비 PRD · TestFlight",
     "버전 1.8.11 (1)",
     "",

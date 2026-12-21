@@ -90,7 +90,7 @@ export function parseEditTrackReleaseNotes(body: unknown, versionCode: number): 
 export function formatMessage(event: NotificationEvent): string {
   const release = event.release;
   const lines = [
-    `[Google Play Release Review Ping] ${titles[event.kind]}`,
+    `${titles[event.kind]}`,
     `${release.packageName} · ${release.track}`,
     `버전 ${release.releaseName} (${release.versionCode})`,
   ];
