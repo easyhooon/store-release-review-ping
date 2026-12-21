@@ -21,7 +21,7 @@ export function formatIosStoreMessage(
 ): string {
   const label = (state: string) => stateNames[state] ?? state;
   return [
-    `[App Store Release Review Ping] ${appName} iOS 심사 상태 변경`,
+    `${appName} iOS 심사 상태 변경`,
     `버전 ${version.version}`,
     `${previous ? label(previous) : "새 버전 첫 관측"} → ${label(version.state)}`,
   ].join("\n");

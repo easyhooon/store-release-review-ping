@@ -50,7 +50,7 @@ export function formatTestFlightMessage(
   notes: BetaBuildNote[],
 ): string {
   const lines = [
-    "[App Store Release Review Ping] 🧪 TestFlight 새 빌드 배포",
+    "🧪 TestFlight 새 빌드 배포",
     `${app.appName} ${app.label} · TestFlight`,
     `버전 ${build.version} (${build.buildNumber})`,
   ];
