@@ -1,3 +1,4 @@
+import { embedStoreText } from "./discord-message.js";
 import { appleWorkerToken } from "./apple-jwt.js";
 import { validSignature } from "./apple-webhook-signature.js";
 import { formatIosStoreMessage } from "./ios-store-message.js";
@@ -112,7 +113,7 @@ export async function handleAppleWebhook(
       discord = await fetcher(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ content: message, allowed_mentions: { parse: [] } }),
+        body: JSON.stringify(embedStoreText(message)),
       });
       if (!discord.ok) throw new Error(`Discord HTTP ${discord.status}`);
     } catch (error) {

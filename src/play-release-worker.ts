@@ -1,7 +1,7 @@
 import { observeLifecycle, type LifecycleState, type NotificationKind } from "./domain/lifecycle.js";
 import { googleAccessToken, parseServiceAccount, type GoogleServiceAccount } from "./google-jwt.js";
 import {
-  formatMessage, parseEditTrackReleaseNotes, parseReleaseList,
+  formatPlayDiscord, parseEditTrackReleaseNotes, parseReleaseList,
   type ReleaseNote, type ReleaseObservation,
 } from "./play-format.js";
 
@@ -254,7 +254,7 @@ async function pollApp(
       ).bind(packageName, observation.track, observation.versionCode, observation.state,
         observation.releaseName, new Date().toISOString(), previous).run();
       try {
-        await sendDiscord(app.discordWebhookUrl, formatMessage({
+        await sendDiscord(app.discordWebhookUrl, formatPlayDiscord({
           kind, previous, release: observation, releaseNotes,
         }), fetcher);
       } catch (error) {
@@ -380,14 +380,14 @@ async function fetchReleaseNotes(
   }
 }
 
-async function sendDiscord(webhookUrl: string, content: string, fetcher: typeof fetch): Promise<void> {
+async function sendDiscord(webhookUrl: string, content: ReturnType<typeof formatPlayDiscord>, fetcher: typeof fetch): Promise<void> {
   if (!validDiscordWebhook(webhookUrl)) throw new Error("Invalid Discord endpoint");
   const url = new URL(webhookUrl);
   url.searchParams.set("wait", "true");
   const response = await fetcher(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ content: fitDiscordContent(content), allowed_mentions: { parse: [] } }),
+    body: JSON.stringify(content),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (response.status >= 400 && response.status < 500) throw new DiscordRejected(response.status);
@@ -401,15 +401,6 @@ function validDiscordWebhook(raw: string): boolean {
   } catch {
     return false;
   }
-}
-
-// Discord content는 2000자를 넘으면 4xx로 거절돼 매 실행 되돌리고 재시도하게 된다. 코드 포인트 단위로 자른다.
-const DISCORD_CONTENT_LIMIT = 2000;
-function fitDiscordContent(content: string): string {
-  const characters = Array.from(content);
-  return characters.length <= DISCORD_CONTENT_LIMIT
-    ? content
-    : `${characters.slice(0, DISCORD_CONTENT_LIMIT - 1).join("")}…`;
 }
 
 /** Discord가 요청을 받고 4xx로 거절했다. 메시지는 게시되지 않았다. */

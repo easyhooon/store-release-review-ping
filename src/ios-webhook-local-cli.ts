@@ -1,3 +1,4 @@
+import { embedStoreText } from "./discord-message.js";
 import { createAppleVersionClient, loadIosStoreConfig } from "./ios-store.js";
 import { openEventDatabase, startLocalWebhookServer } from "./ios-webhook-local.js";
 
@@ -27,7 +28,7 @@ const server = startLocalWebhookServer({
     const response = await fetch(url, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ content: message, allowed_mentions: { parse: [] } }),
+      body: JSON.stringify(embedStoreText(message)),
     });
     if (!response.ok) throw new Error(`Discord HTTP ${response.status}`);
   },

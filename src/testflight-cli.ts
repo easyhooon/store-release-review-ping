@@ -1,3 +1,4 @@
+import { embedStoreText } from "./discord-message.js";
 import { nextPollDelaySeconds } from "./polling-delay.js";
 import {
   appleCredentialsFromEnv, createTestFlightClient, fetchNotes, formatTestFlightMessage,
@@ -34,7 +35,7 @@ const send = async (app: TestFlightAppConfig, message: string) => {
     method: "POST",
     headers: { "content-type": "application/json" },
     // 노트에 @everyone 등이 있어도 멘션되지 않게 한다.
-    body: JSON.stringify({ content: message, allowed_mentions: { parse: [] } }),
+    body: JSON.stringify(embedStoreText(message)),
     signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`Discord 웹훅 전송 실패: HTTP ${response.status}`);
