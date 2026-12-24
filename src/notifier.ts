@@ -1,5 +1,5 @@
 import type { AppConfig } from "./config.js";
-import { formatMessage, type NotificationEvent } from "./play-format.js";
+import { formatPlayDiscord, formatMessage, type NotificationEvent } from "./play-format.js";
 
 export { formatMessage, type NotificationEvent } from "./play-format.js";
 
@@ -33,7 +33,7 @@ export class WebhookNotifier implements Notifier {
     const response = await this.fetcher(this.url, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(webhookBody(this.platform, message)),
+      body: JSON.stringify(this.platform === "discord" ? formatPlayDiscord(event) : webhookBody(this.platform, message)),
     });
 
     if (!response.ok) {
@@ -117,7 +117,6 @@ function createAppNotifiers(
 
 function webhookBody(platform: WebhookPlatform, message: string): unknown {
   if (platform === "slack") return { text: message };
-  if (platform === "discord") return { content: message };
 
   return {
     type: "message",

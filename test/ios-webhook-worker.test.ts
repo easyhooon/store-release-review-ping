@@ -101,9 +101,9 @@ function fixture(overrides: Partial<WebhookEnv> = {}) {
     }
     assert.equal(url.hostname, "discord.com");
     assert.equal(url.searchParams.get("wait"), "true");
-    const message = JSON.parse(String(init?.body)) as { content: string; allowed_mentions: unknown };
-    assert.ok(message.content.includes(`${env.APP_NAME} iOS 심사 상태 변경`));
-    assert.match(message.content, /버전 1\.5\.0/);
+    const message = JSON.parse(String(init?.body)) as { embeds: [{ title: string; description: string }]; allowed_mentions: unknown };
+    assert.ok([message.embeds[0].title, message.embeds[0].description].join("\n").includes(`${env.APP_NAME} iOS 심사 상태 변경`));
+    assert.match([message.embeds[0].title, message.embeds[0].description].join("\n"), /버전 1\.5\.0/);
     assert.deepEqual(message.allowed_mentions, { parse: [] });
     discordCount++;
     return new Response(null, { status: discordStatus });

@@ -1,3 +1,4 @@
+import { embedStoreText } from "./discord-message.js";
 import { createAppleVersionClient, loadIosStoreConfig, pollIosStoreOnce } from "./ios-store.js";
 import { nextPollDelaySeconds } from "./polling-delay.js";
 
@@ -16,7 +17,7 @@ const send = async (message: string) => {
   const response = await fetch(webhook, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ content: message }),
+    body: JSON.stringify(embedStoreText(message)),
   });
   if (!response.ok) throw new Error(`Discord 웹훅 전송 실패: HTTP ${response.status}`);
 };

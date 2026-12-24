@@ -1,3 +1,4 @@
+import { embedStoreText } from "./discord-message.js";
 import { appleWorkerToken, validWorkerKeyConfig, type AppleWorkerKey } from "./apple-jwt.js";
 import { validSignature } from "./apple-webhook-signature.js";
 import {
@@ -239,7 +240,7 @@ async function sendDiscord(env: TestFlightWorkerEnv, content: string, fetcher: t
   const response = await fetcher(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+    body: JSON.stringify(embedStoreText(content)),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (response.status >= 400 && response.status < 500) throw new DiscordRejected(response.status);

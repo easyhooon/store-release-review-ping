@@ -1,0 +1,38 @@
+[
+  {
+    "before": "🚨 심사 거절\nio.github.teamentry.letterbox · production\n버전 1.0.0 (2)\nIN_REVIEW → NOT_APPROVED",
+    "after": {
+      "embeds": [
+        {
+          "title": "LetterBox · Android — 🚨 심사 거절",
+          "description": "버전 1.0.0 (2) · 프로덕션\n심사 중 (IN_REVIEW) → 심사 거절 (NOT_APPROVED)",
+          "color": 15158332,
+          "footer": {
+            "text": "io.github.teamentry.letterbox · production"
+          }
+        }
+      ],
+      "allowed_mentions": {
+        "parse": []
+      }
+    }
+  },
+  {
+    "before": "🚀 Google Play 게시 완료\nio.github.teamentry.letterbox · production\n버전 1.0.0 (4)\nIN_REVIEW → PUBLISHED",
+    "after": {
+      "embeds": [
+        {
+          "title": "LetterBox · Android — 🚀 Google Play 게시 완료",
+          "description": "버전 1.0.0 (4) · 프로덕션\n심사 중 (IN_REVIEW) → 게시 완료 (PUBLISHED)",
+          "color": 3066993,
+          "footer": {
+            "text": "io.github.teamentry.letterbox · production"
+          }
+        }
+      ],
+      "allowed_mentions": {
+        "parse": []
+      }
+    }
+  }
+]

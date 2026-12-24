@@ -41,6 +41,14 @@ async function rejectsWith(promise: Promise<unknown>, pattern: RegExp): Promise<
   });
 }
 
+function embedText(body: { embeds: [{ title: string; description: string; color: number; footer?: { text: string } }]; allowed_mentions: unknown }): string {
+  assert.equal(body.embeds.length, 1);
+  const e = body.embeds[0];
+  assert.ok(e.title.length <= 256 && e.description.length <= 4096);
+  assert.ok(Number.isInteger(e.color));
+  return [e.title, e.footer?.text, e.description].filter(Boolean).join("\n");
+}
+
 type Release = { name: string; versionCodes: number[]; state: string };
 
 async function fixture(options: { discordStatus?: number; notesStatus?: number } = {}) {
@@ -61,10 +69,10 @@ async function fixture(options: { discordStatus?: number; notesStatus?: number }
     const method = init?.method ?? "GET";
     if (url.hostname === "oauth2.googleapis.com") return Response.json({ access_token: "ya29.test" });
     if (url.hostname === "discord.com") {
-      const body = JSON.parse(String(init?.body)) as { content: string; allowed_mentions: unknown };
+      const body = JSON.parse(String(init?.body)) as Parameters<typeof embedText>[0];
       assert.deepEqual(body.allowed_mentions, { parse: [] });
       assert.equal(url.searchParams.get("wait"), "true");
-      if (state.discordStatus === 200) sent.push(body.content);
+      if (state.discordStatus === 200) sent.push(embedText(body));
       return new Response("{}", { status: state.discordStatus });
     }
     assert.equal((init?.headers as Record<string, string>).authorization, "Bearer ya29.test");
@@ -119,7 +127,7 @@ test("심사 상태가 바뀌면 한 번만 알리고, 같은 상태는 다시 �
   assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 0);
   assert.equal(f.sent.length, 1);
   assert.match(f.sent[0], /심사 승인 완료/);
-  assert.match(f.sent[0], /IN_REVIEW → APPROVED_NOT_PUBLISHED/);
+  assert.match(f.sent[0], /심사 중 \(IN_REVIEW\) → 승인·게시 대기 \(APPROVED_NOT_PUBLISHED\)/);
   assert.deepEqual(rows(f.db), [{ track: "production", version_code: 10400, state: APPROVED, sending: 0 }]);
 });
 
@@ -307,9 +315,9 @@ test("2000자를 넘는 메시지는 Discord 한도에 맞게 코드 포인트 �
   f.tracks.production = [{ name: "😀".repeat(2100), versionCodes: [10400], state: APPROVED }];
   assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 1);
   const characters = Array.from(f.sent[0]);
-  assert.equal(characters.length, 2000);
-  assert.equal(characters.at(-1), "…");
-  assert.equal(characters.at(-2), "😀");
+  assert.ok(characters.length <= 4096);
+  assert.match(f.sent[0], /… \(10400\)/);
+  assert.doesNotMatch(f.sent[0], /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
 });
 
 test("access token은 앱별 D1에 캐시해 실행마다 서명하지 않고, 401이나 서비스 계정 변경 때 새로 받는다", async () => {
@@ -374,7 +382,7 @@ test("앱별 서비스 계정·웹훅·D1을 쓰고, 한 앱이 실패해도 다
       return Response.json({ access_token: `token-${email.split("@")[0]}` });
     }
     if (url.hostname === "discord.com") {
-      posted.push({ hook: url.pathname, content: JSON.parse(String(init?.body)).content });
+      posted.push({ hook: url.pathname, content: embedText(JSON.parse(String(init?.body))) });
       return new Response("{}", { status: 200 });
     }
     const packageName = url.pathname.split("/")[4];

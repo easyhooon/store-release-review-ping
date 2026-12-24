@@ -1,4 +1,6 @@
 // Node 전용 API와 google-auth-library를 쓰지 않는 순수 함수만 둔다. 로컬 CLI와 Cloudflare Worker가 함께 쓴다.
+import { clip, colors, embed, type DiscordPayload } from "./discord-message.js";
+
 import {
   isLifecycleState,
   type LifecycleState,
@@ -110,4 +112,38 @@ function pickReleaseNote(notes: ReleaseNote[]): ReleaseNote | undefined {
 
 function shortState(state: LifecycleState): string {
   return state.replace("RELEASE_LIFECYCLE_STATE_", "");
+}
+
+const appNames: Record<string, string> = {
+  "com.yeobee": "여비", "com.nexters.bandalart": "반다라트",
+  "com.sharing.screen.android": "RemoteScreen", "io.github.teamentry.kiku": "키꾸",
+  "io.github.teamentry.musicstatics": "ILoveMyTaste", "io.github.teamentry.letterbox": "LetterBox",
+  "com.booth.home.lgvv": "Yeppi",
+};
+const stateLabels: Record<LifecycleState, string> = {
+  RELEASE_LIFECYCLE_STATE_UNSPECIFIED: "미확인",
+  RELEASE_LIFECYCLE_STATE_DRAFT: "초안",
+  RELEASE_LIFECYCLE_STATE_NOT_SENT_FOR_REVIEW: "심사 전송 전",
+  RELEASE_LIFECYCLE_STATE_IN_REVIEW: "심사 중",
+  RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED: "승인·게시 대기",
+  RELEASE_LIFECYCLE_STATE_NOT_APPROVED: "심사 거절",
+  RELEASE_LIFECYCLE_STATE_PUBLISHED: "게시 완료",
+};
+const trackLabels: Record<string, string> = { internal: "내부 테스트", production: "프로덕션", alpha: "비공개 테스트", beta: "공개 테스트" };
+
+export function formatPlayDiscord(event: NotificationEvent): DiscordPayload {
+  const r = event.release;
+  const appName = Object.hasOwn(appNames, r.packageName) ? appNames[r.packageName] : r.packageName;
+  const track = Object.hasOwn(trackLabels, r.track) ? trackLabels[r.track] : r.track;
+  const title = `${appName} · Android — ${titles[event.kind]}`;
+  const transition = event.previous
+    ? `${stateLabels[event.previous]} (${shortState(event.previous)}) → ${stateLabels[r.state]} (${shortState(r.state)})`
+    : `${stateLabels[r.state]} (${shortState(r.state)})`;
+  const tail = ` (${r.versionCode}) · ${clip(track, 256)}\n${transition}`;
+  const body = [`버전 ${clip(r.releaseName, 4096 - "버전 ".length - tail.length)}${tail}`];
+  const note = pickReleaseNote(event.releaseNotes ?? []);
+  if (note) body.push("", "출시노트", note.text);
+  const color = event.kind === "published" ? colors.green : event.kind === "rejected" ? colors.red
+    : event.kind === "approved" || event.kind === "action-required" ? colors.yellow : colors.neutral;
+  return embed(title, body.join("\n"), color, `${r.packageName} · ${r.track}`);
 }

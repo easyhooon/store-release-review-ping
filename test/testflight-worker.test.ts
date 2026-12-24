@@ -50,10 +50,10 @@ async function fixture(builds: Record<string, Array<[string, string, string]>>, 
   const fetcher = (async (input: URL | RequestInfo, init?: RequestInit) => {
     const url = new URL(String(input));
     if (url.hostname === "discord.com") {
-      const body = JSON.parse(String(init?.body)) as { content: string; allowed_mentions: unknown };
+      const body = JSON.parse(String(init?.body)) as { embeds: [{ title: string; description: string }]; allowed_mentions: unknown };
       assert.deepEqual(body.allowed_mentions, { parse: [] });
       assert.equal(url.searchParams.get("wait"), "true");
-      if ((options.discordStatus ?? 200) === 200) sent.push(body.content);
+      if ((options.discordStatus ?? 200) === 200) sent.push([body.embeds[0].title, body.embeds[0].description].join("\n"));
       return new Response("{}", { status: options.discordStatus ?? 200 });
     }
     assert.match(String((init?.headers as Record<string, string>).authorization), /^Bearer .+\..+\..+$/);

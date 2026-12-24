@@ -58,7 +58,7 @@ test("앱별 채널을 분리하고 설정이 없는 앱은 전역 채널로 전
 
   assert.equal(requests[0]?.url, "https://discord.example/webhook");
   assert.equal(
-    typeof (requests[0]?.body as { content?: unknown }).content,
+    typeof (requests[0]?.body as { embeds?: Array<{ title: string }> }).embeds?.[0]?.title,
     "string",
   );
   assert.equal(requests[1]?.url, "https://teams.example/webhook");
