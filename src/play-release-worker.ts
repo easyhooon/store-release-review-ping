@@ -165,7 +165,7 @@ async function pollApp(
 
   try {
     const accessToken = await cachedAccessToken(app, account, claimed, token, fetcher);
-    const google = async (url: string, init: RequestInit = {}): Promise<unknown> => {
+    const google = async (url: string, init: RequestInit = {}, emptyReleaseList = false): Promise<unknown> => {
       const response = await fetcher(url, {
         ...init,
         headers: { authorization: `Bearer ${accessToken}`, accept: "application/json", ...init.headers },
@@ -178,11 +178,11 @@ async function pollApp(
       if (!response.ok) {
         throw new Error(`Google Play API 실패: HTTP ${response.status} ${init.method ?? "GET"} ${new URL(url).pathname}`);
       }
-      return response.status === 204 ? null : response.json();
+      return response.status === 204 ? (emptyReleaseList ? { releases: [] } : null) : response.json();
     };
 
     const observations = dedupe((await Promise.all(tracks.map(async (track) => parseReleaseList(
-      await google(`${API_BASE}/applications/${encodeURIComponent(packageName)}/tracks/${encodeURIComponent(track)}/releases`),
+      await google(`${API_BASE}/applications/${encodeURIComponent(packageName)}/tracks/${encodeURIComponent(track)}/releases`, {}, true),
       packageName, track,
     )))).flat());
 
