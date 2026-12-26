@@ -44,6 +44,7 @@ interface EditTrackResponse {
 }
 
 const titles: Record<NotificationKind, string> = {
+  reviewing: "🟡 심사 중 확인",
   "internal-deployed": "🧪 Internal Testing 새 버전 배포",
   "action-required": "⚠️ 심사 전송 필요",
   approved: "✅ 심사 승인 완료 — 게시 대기",
@@ -119,6 +120,7 @@ const appNames: Record<string, string> = {
   "com.sharing.screen.android": "RemoteScreen", "io.github.teamentry.kiku": "키꾸",
   "io.github.teamentry.musicstatics": "ILoveMyTaste", "io.github.teamentry.letterbox": "LetterBox",
   "com.booth.home.lgvv": "Yeppi",
+  "com.teamentry.senior": "광장",
 };
 const stateLabels: Record<LifecycleState, string> = {
   RELEASE_LIFECYCLE_STATE_UNSPECIFIED: "미확인",
@@ -144,6 +146,6 @@ export function formatPlayDiscord(event: NotificationEvent): DiscordPayload {
   const note = pickReleaseNote(event.releaseNotes ?? []);
   if (note) body.push("", "출시노트", note.text);
   const color = event.kind === "published" ? colors.green : event.kind === "rejected" ? colors.red
-    : event.kind === "approved" || event.kind === "action-required" ? colors.yellow : colors.neutral;
+    : event.kind === "reviewing" || event.kind === "approved" || event.kind === "action-required" ? colors.yellow : colors.neutral;
   return embed(title, body.join("\n"), color, `${r.packageName} · ${r.track}`);
 }

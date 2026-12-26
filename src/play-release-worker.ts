@@ -40,6 +40,7 @@ export interface PlayAppConfig {
   tracks: string[];
   /** 서비스 계정 JSON을 읽을 접두어. 없으면 key를 쓴다. */
   credentialsKey?: string;
+  notifyReviewing?: boolean;
 }
 
 interface PlayApp {
@@ -48,6 +49,7 @@ interface PlayApp {
   tracks: string[];
   serviceAccountJson: string;
   discordWebhookUrl: string;
+  notifyReviewing: boolean;
 }
 
 interface StoredRow {
@@ -93,6 +95,8 @@ export function parsePlayApps(raw: string): PlayAppConfig[] {
     }
     const config: PlayAppConfig = { key: app.key, packageName: app.packageName, tracks: [...new Set(tracks as string[])] };
     if (app.credentialsKey !== undefined) config.credentialsKey = app.credentialsKey;
+    if (app.notifyReviewing !== undefined && typeof app.notifyReviewing !== "boolean") throw new Error("notifyReviewing must be boolean");
+    if (app.notifyReviewing === true) config.notifyReviewing = true;
     return config;
   });
   if (new Set(parsed.map((app) => app.key)).size !== parsed.length ||
@@ -140,7 +144,7 @@ function resolveApp(env: PlayReleaseWorkerEnv, config: PlayAppConfig): PlayApp {
   if (!validDiscordWebhook(discordWebhookUrl)) {
     throw new Error(`${config.key}_DISCORD_WEBHOOK_URL이 https://discord.com/api/webhooks/ 주소가 아닙니다.`);
   }
-  return { db, packageName: config.packageName, tracks: config.tracks, serviceAccountJson, discordWebhookUrl };
+  return { db, packageName: config.packageName, tracks: config.tracks, serviceAccountJson, discordWebhookUrl, notifyReviewing: config.notifyReviewing === true };
 }
 
 async function pollApp(
@@ -200,7 +204,7 @@ async function pollApp(
     for (const observation of observations) {
       const previous = (stored.get(releaseKey(observation.track, observation.versionCode))?.state ?? null) as
         LifecycleState | null;
-      const kind = notificationFor(observation, previous, baselineTracks.has(observation.track));
+      const kind = notificationFor(observation, previous, baselineTracks.has(observation.track), app.notifyReviewing);
       if (kind) pending.push({ observation, previous, kind });
       else quiet.push(observation);
     }
@@ -229,7 +233,10 @@ async function pollApp(
 
     let notifications = 0;
     const sendErrors: string[] = [];
-    for (const { observation, previous, kind } of pending) {
+    // Dedicated Agora invocation: keep worst-case D1 queries below the Free per-call limit.
+    // Deferred rows are never marked observed, so next poll can process them normally.
+    const toSend = app.packageName === "com.teamentry.senior" ? pending.slice(0, 10) : pending;
+    for (const { observation, previous, kind } of toSend) {
       // 실행이 길어져 lease가 만료되면 다른 실행이 같은 전환을 보낼 수 있다. 보내기 전마다 연장하고, 뺏겼으면 멈춘다.
       const renewed = await app.db.prepare(
         "UPDATE play_apps SET lease_until = ? WHERE package_name = ? AND lease_token = ?",
@@ -312,8 +319,10 @@ async function cachedAccessToken(
 
 // src/poller.ts의 processObservation과 같은 규칙이다.
 function notificationFor(
-  observation: ReleaseObservation, previous: LifecycleState | null, trackHasBaseline: boolean,
+  observation: ReleaseObservation, previous: LifecycleState | null, trackHasBaseline: boolean, notifyReviewing: boolean,
 ): NotificationKind | null {
+  // Opt in only: report the actual production review state, including the first observation.
+  if (notifyReviewing && observation.track === "production" && observation.state === "RELEASE_LIFECYCLE_STATE_IN_REVIEW" && previous !== observation.state) return "reviewing";
   // 심사 중 상태를 못 보고 처음부터 PUBLISHED로 나타난 production 릴리스도 게시 알림을 보낸다.
   if (previous === null && trackHasBaseline && observation.state === "RELEASE_LIFECYCLE_STATE_PUBLISHED") {
     return observation.track === "internal" ? "internal-deployed" : "published";
@@ -429,8 +438,11 @@ export default {
   async scheduled(_controller: unknown, env: PlayReleaseWorkerEnv, ctx: WaitUntil) {
     ctx.waitUntil(runPoll(env));
   },
-  // HTTP 진입점은 없다. workers_dev도 끈다.
-  fetch(): Response {
-    return new Response("Not found", { status: 404 });
+  // Agora has its own invocation via the private review scheduler; no new Cron.
+  async fetch(request: Request, env: PlayReleaseWorkerEnv): Promise<Response> {
+    if (env.ALLOW_AGORA_INTERNAL_POLL !== "1" || request.method !== "POST" || new URL(request.url).pathname !== "/poll") return new Response("Not found", { status: 404 });
+    const apps = parsePlayApps(env.PLAY_APPS);
+    if (apps.length !== 1 || apps[0]?.key !== "AGORA" || apps[0].packageName !== "com.teamentry.senior") return new Response("Invalid target", { status: 503 });
+    try { await runPoll(env); return new Response(null, { status: 204 }); } catch { return new Response("Poll failed", { status: 502 }); }
   },
 };

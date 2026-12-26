@@ -1,0 +1,21 @@
+{
+  "name": "agora-play-release-ping",
+  "main": "src/play-release-worker.ts",
+  "compatibility_date": "2026-10-13",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    "crons": []
+  },
+  "vars": {
+    "PLAY_APPS": "[{\"key\":\"AGORA\",\"packageName\":\"com.teamentry.senior\",\"tracks\":[\"internal\",\"production\"],\"notifyReviewing\":true}]",
+    "ALLOW_AGORA_INTERNAL_POLL": "1"
+  },
+  "d1_databases": [
+    {
+      "binding": "AGORA_DB",
+      "database_name": "bandalart-ios-webhook-events",
+      "database_id": "4415c672-cf8c-4aff-9792-4952a45624c8"
+    }
+  ]
+}
