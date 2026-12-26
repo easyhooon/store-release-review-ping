@@ -4,6 +4,8 @@
   "name": "teamentry-agora-ios-store-webhook",
   "main": "src/ios-webhook-worker.ts",
   "compatibility_date": "2026-10-13",
+  "workers_dev": true,
+  "preview_urls": false,
   "vars": {
     "APP_STORE_ID": "6847377246",
     "APP_NAME": "광장",
