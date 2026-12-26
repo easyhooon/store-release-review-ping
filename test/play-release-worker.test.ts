@@ -510,3 +510,16 @@ test("private Agora poll rejects other callers and other app configurations befo
   assert.equal((await worker.fetch(new Request("https://internal/poll", {method:"POST"}), {...f.env,ALLOW_AGORA_INTERNAL_POLL:"1"})).status, 503);
   assert.equal(f.calls.length, 0);
 });
+
+
+test("광장 dedicated poll limits a burst and completes remaining review observations next time", async () => {
+  const f=await fixture({agora:true});
+  f.tracks.production=Array.from({length:15},(_,i)=>({name:`1.0.${i}`,versionCodes:[i+1],state:IN_REVIEW}));
+  assert.equal((await pollPlayReleaseWorker(f.env,f.fetcher)).notifications,10);
+  assert.ok(f.counter.queries<=50);
+  f.counter.queries=0;
+  assert.equal((await pollPlayReleaseWorker(f.env,f.fetcher)).notifications,5);
+  assert.ok(f.counter.queries<=50);
+  assert.equal((await pollPlayReleaseWorker(f.env,f.fetcher)).notifications,0);
+  assert.equal(f.sent.length,15);
+});

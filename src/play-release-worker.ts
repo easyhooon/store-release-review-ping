@@ -233,7 +233,10 @@ async function pollApp(
 
     let notifications = 0;
     const sendErrors: string[] = [];
-    for (const { observation, previous, kind } of pending) {
+    // Dedicated Agora invocation: keep worst-case D1 queries below the Free per-call limit.
+    // Deferred rows are never marked observed, so next poll can process them normally.
+    const toSend = app.packageName === "com.teamentry.senior" ? pending.slice(0, 10) : pending;
+    for (const { observation, previous, kind } of toSend) {
       // 실행이 길어져 lease가 만료되면 다른 실행이 같은 전환을 보낼 수 있다. 보내기 전마다 연장하고, 뺏겼으면 멈춘다.
       const renewed = await app.db.prepare(
         "UPDATE play_apps SET lease_until = ? WHERE package_name = ? AND lease_token = ?",
