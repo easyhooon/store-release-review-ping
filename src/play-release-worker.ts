@@ -181,10 +181,14 @@ async function pollApp(
       return response.status === 204 ? (emptyReleaseList ? { releases: [] } : null) : response.json();
     };
 
-    const observations = dedupe((await Promise.all(tracks.map(async (track) => parseReleaseList(
-      await google(`${API_BASE}/applications/${encodeURIComponent(packageName)}/tracks/${encodeURIComponent(track)}/releases`, {}, true),
-      packageName, track,
-    )))).flat());
+    const observations = dedupe((await Promise.all(tracks.map(async (track) => {
+      const body = await google(`${API_BASE}/applications/${encodeURIComponent(packageName)}/tracks/${encodeURIComponent(track)}/releases`, {}, true);
+      // Agora is a new dedicated monitor. Do not silently baseline malformed successful responses.
+      // The explicitly observed 204 is already normalized to an empty array above.
+      if (packageName === "com.teamentry.senior" && (!body || typeof body !== "object" || Array.isArray(body) ||
+          !Array.isArray((body as { releases?: unknown }).releases))) throw new Error("Malformed Play release list");
+      return parseReleaseList(body, packageName, track);
+    }))).flat());
 
     const rows = (await app.db.prepare(
       "SELECT track, version_code, state, sending FROM play_releases WHERE package_name = ?",

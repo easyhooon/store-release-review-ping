@@ -51,7 +51,7 @@ function embedText(body: { embeds: [{ title: string; description: string; color:
 
 type Release = { name: string; versionCodes: number[]; state: string };
 
-async function fixture(options: { discordStatus?: number; notesStatus?: number; agora?: boolean; emptyInternal?: boolean } = {}) {
+async function fixture(options: { discordStatus?: number; notesStatus?: number; agora?: boolean; emptyInternal?: boolean; malformedInternal?: boolean } = {}) {
   const tracks: Record<string, Release[]> = { internal: [], production: [] };
   const sent: string[] = [];
   const calls: string[] = [];
@@ -82,6 +82,7 @@ async function fixture(options: { discordStatus?: number; notesStatus?: number; 
     calls.push(`${method} ${path}`);
     const releaseList = path.match(/^\/tracks\/([^/]+)\/releases$/);
     if (releaseList) {
+      if (options.malformedInternal && releaseList[1] === "internal") return Response.json({error:"unexpected"});
       if (options.emptyInternal && releaseList[1] === "internal") return new Response(null, { status: 204 });
       return Response.json({
         releases: tracks[releaseList[1]].map((release) => ({
@@ -531,4 +532,13 @@ test("Agora production review is still reported when Google returns 204 for abse
   f.tracks.production=[{name:"1.0.0",versionCodes:[1],state:IN_REVIEW}];
   assert.equal((await pollPlayReleaseWorker(f.env,f.fetcher)).notifications,1);
   assert.equal((await pollPlayReleaseWorker(f.env,f.fetcher)).notifications,0);
+});
+
+
+test("Agora malformed HTTP200 is not mistaken for absent track or persisted review state", async()=>{
+  const f=await fixture({agora:true,malformedInternal:true});
+  f.tracks.production=[{name:"1.0.0",versionCodes:[1],state:IN_REVIEW}];
+  await rejectsWith(pollPlayReleaseWorker(f.env,f.fetcher),/Malformed Play release list/);
+  assert.equal(f.sent.length,0);
+  assert.deepEqual(rows(f.db),[]);
 });
