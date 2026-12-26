@@ -3,7 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
-import { parsePlayApps, pollPlayReleaseWorker, type PlayReleaseWorkerEnv } from "../src/play-release-worker.js";
+import worker, { parsePlayApps, pollPlayReleaseWorker, type PlayReleaseWorkerEnv } from "../src/play-release-worker.js";
 import { exportState, seedSql } from "../src/play-state-cli.js";
 
 // node:sqlite를 D1 API 모양으로 감싼다. 실제 마이그레이션 SQL을 그대로 적용한다.
@@ -51,18 +51,20 @@ function embedText(body: { embeds: [{ title: string; description: string; color:
 
 type Release = { name: string; versionCodes: number[]; state: string };
 
-async function fixture(options: { discordStatus?: number; notesStatus?: number } = {}) {
+async function fixture(options: { discordStatus?: number; notesStatus?: number; agora?: boolean } = {}) {
   const tracks: Record<string, Release[]> = { internal: [], production: [] };
   const sent: string[] = [];
   const calls: string[] = [];
   const counter = { queries: 0 };
   const db = await d1(counter);
   const state = { discordStatus: options.discordStatus ?? 200, notesStatus: options.notesStatus ?? 200 };
+  const key = options.agora ? "AGORA" : "YEOBEE";
+  const packageName = options.agora ? "com.teamentry.senior" : "com.yeobee";
   const env: PlayReleaseWorkerEnv = {
-    PLAY_APPS: JSON.stringify([{ key: "YEOBEE", packageName: "com.yeobee", tracks: ["internal", "production"] }]),
-    YEOBEE_DB: db,
-    YEOBEE_GOOGLE_SERVICE_ACCOUNT_JSON: serviceAccount("yeobee"),
-    YEOBEE_DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/123/yeobee",
+    PLAY_APPS: JSON.stringify([{ key, packageName, tracks: ["internal", "production"], ...(options.agora ? { notifyReviewing: true } : {}) }]),
+    [`${key}_DB`]: db,
+    [`${key}_GOOGLE_SERVICE_ACCOUNT_JSON`]: serviceAccount(key.toLowerCase()),
+    [`${key}_DISCORD_WEBHOOK_URL`]: "https://discord.com/api/webhooks/123/fixture",
   };
   const fetcher = (async (input: URL | RequestInfo, init?: RequestInit) => {
     const url = new URL(String(input));
@@ -76,7 +78,7 @@ async function fixture(options: { discordStatus?: number; notesStatus?: number }
       return new Response("{}", { status: state.discordStatus });
     }
     assert.equal((init?.headers as Record<string, string>).authorization, "Bearer ya29.test");
-    const path = url.pathname.replace("/androidpublisher/v3/applications/com.yeobee", "");
+    const path = url.pathname.replace(`/androidpublisher/v3/applications/${packageName}`, "");
     calls.push(`${method} ${path}`);
     const releaseList = path.match(/^\/tracks\/([^/]+)\/releases$/);
     if (releaseList) {
@@ -484,4 +486,27 @@ test("두 앱을 한 실행에서 처리해도 D1 쿼리는 무료 플랜 한도
   assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 2);
   // 알림 2건인 실행이 앱당 쿼리 11개. 두 앱이면 22개.
   assert.ok(f.counter.queries <= 11, `queries=${f.counter.queries}`);
+});
+
+
+test("광장 opt-in: 첫 production 심사 관측만 알리고 반복하지 않는다", async () => {
+  const f = await fixture({ agora: true });
+  f.tracks.internal = [{ name: "1.0.0", versionCodes: [1], state: IN_REVIEW }];
+  f.tracks.production = [{ name: "1.0.0", versionCodes: [1], state: IN_REVIEW }];
+  assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 1);
+  assert.match(f.sent[0], /광장.*심사 중 확인/);
+  assert.match(f.sent[0], /com\.teamentry\.senior/);
+  assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 0);
+  f.tracks.production = [{ name: "1.0.0", versionCodes: [1], state: APPROVED }];
+  assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 1);
+  assert.equal((await pollPlayReleaseWorker(f.env, f.fetcher)).notifications, 0);
+});
+
+
+test("private Agora poll rejects other callers and other app configurations before external requests", async () => {
+  const f = await fixture();
+  assert.equal((await worker.fetch(new Request("https://internal/poll", {method:"POST"}), f.env)).status, 404);
+  assert.equal((await worker.fetch(new Request("https://internal/poll"), {...f.env,ALLOW_AGORA_INTERNAL_POLL:"1"})).status, 404);
+  assert.equal((await worker.fetch(new Request("https://internal/poll", {method:"POST"}), {...f.env,ALLOW_AGORA_INTERNAL_POLL:"1"})).status, 503);
+  assert.equal(f.calls.length, 0);
 });
