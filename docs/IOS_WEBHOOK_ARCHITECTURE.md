@@ -51,7 +51,7 @@ flowchart LR
 | 여비 | `wrangler.yeobee.jsonc` (운영 설정) | `6475346701` | 개인 키 |
 | Kiku (TeamEntry) | `wrangler.teamentry-kiku.jsonc` | `6839604924` | TeamEntry 팀 키 `X699QY3BTJ` |
 | RemoteScreen (TeamEntry) | `wrangler.teamentry-remotescreen.jsonc` | `6834323738` | TeamEntry 팀 키 `X699QY3BTJ` |
-| ILoveMyTaste (TeamEntry) | `wrangler.teamentry-musicstatics.jsonc` | `6842926287` | TeamEntry 팀 키 `X699QY3BTJ` |
+| Vinylog (TeamEntry) | `wrangler.teamentry-musicstatics.jsonc` | `6842926287` | TeamEntry 팀 키 `X699QY3BTJ` |
 | LetterBox (TeamEntry) | `wrangler.teamentry-letterbox.jsonc` | `6844381160` | TeamEntry 팀 키 `X699QY3BTJ` |
 | Yeppi (TeamEntry) | `wrangler.teamentry-yeppi.jsonc` | `6444832811` | TeamEntry 팀 키 `X699QY3BTJ` |
 
