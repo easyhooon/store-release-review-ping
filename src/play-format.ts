@@ -117,7 +117,7 @@ function shortState(state: LifecycleState): string {
 const appNames: Record<string, string> = {
   "com.yeobee": "여비", "com.nexters.bandalart": "반다라트",
   "com.sharing.screen.android": "RemoteScreen", "io.github.teamentry.kiku": "키꾸",
-  "io.github.teamentry.musicstatics": "ILoveMyTaste", "io.github.teamentry.letterbox": "LetterBox",
+  "io.github.teamentry.musicstatics": "Vinylog", "io.github.teamentry.letterbox": "LetterBox",
   "com.booth.home.lgvv": "Yeppi",
 };
 const stateLabels: Record<LifecycleState, string> = {
